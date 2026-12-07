@@ -2669,14 +2669,24 @@ function spawnFirework(x, y) {
     });
 
     const data = g.getImageData(0, 0, cw, chh).data;
-    const pts = [];
-    const step = 2;               // 取 2px 一个点：点够密，字才不会糊成一坨
+    let pts = [];
+    // 逐像素取点（步长 1）。以前用 2px 网格，网格会整行跳过「日」中间那道细横，
+    // 于是「日」被看成「口」；先密取、再均匀抽稀，笔画才不会整条丢失。
+    const step = 1;
     const ox = (W - cw) / 2;
     const oy = H * 0.45 - chh / 2;
     for (let y = 0; y < chh; y += step) {
       for (let x = 0; x < cw; x += step) {
-        if (data[(y * cw + x) * 4 + 3] > 128) pts.push({ x: ox + x, y: oy + y });
+        if (data[(y * cw + x) * 4 + 3] > 90) pts.push({ x: ox + x, y: oy + y });
       }
+    }
+
+    // 点数比蛋糕粒子多时，按等间距均匀抽稀（不能只取前 N 个，否则会随机丢掉某些笔画）
+    if (pts.length > cake.length) {
+      const stride = pts.length / cake.length;
+      const keep = [];
+      for (let i = 0; i < cake.length; i++) keep.push(pts[Math.floor(i * stride)]);
+      pts = keep;
     }
     return pts;
   }
